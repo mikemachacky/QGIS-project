@@ -2,3 +2,5 @@ img/cir_ndvi.png
 *.tif
 *.xml
 *.qgz
+.idea
+*.tiff

@@ -48,6 +48,38 @@ Dodatkowo sprawdzono wpływ zamiany kolejności współrzędnych podczas tworzen
 
 *Rysunek 4. Mapa Opola.*
 
-## 6. Wnioski
+## 6. Rasterio – analiza zobrazowań Sentinel-2 i NDVI
 
-Python wraz z biblioteką GeoPandas jest w stanie łatwo i szybko przefiltrować dane i usunąć z nich nieprawidłowości. Biblioteka GeoPandas pozwoliła na przekształcenie danych pomiarowych z pliku CSV w obiekty geograficzne, które można analizować i przedstawiać na mapie.
+### 6.1. Pozyskanie danych i przygotowanie rastrów
+
+Dane satelitarne Sentinel-2 (pasma B04 – czerwone i B08 – bliska podczerwień) zostały pobrane z **Copernicus Browser** na podstawie granic administracyjnych Opola znajdujących się w folderze `lab2/lab_geo/dane`. W projekcie wykorzystano również przygotowany obraz kompozycji barwnej `true.tiff` oraz granice dzielnic zapisane w pliku `opole_districts.geojson`.
+
+Następnie wczytano pliki GeoTIFF za pomocą Rasterio i sprawdzono metadane rastrów: układ współrzędnych, wymiary, rozdzielczość oraz wartość NoData. Oba pasma źródłowe miały układ EPSG:4326 i jednakowe wymiary 1250 × 1097 pikseli. Odczytane dane przekształcono do tablic NumPy.
+
+### 6.2. Reprojekcja i obliczenie NDVI
+
+Aby wykonywać obliczenia powierzchniowe w jednostkach metrycznych, oba pasma przeprojektowano do układu EPSG:2180. Przy użyciu funkcji `calculate_default_transform` i `reproject` utworzono dla nich wspólną siatkę o rozdzielczości 10 × 10 m. Do resamplingu zastosowano metodę biliniową, a niepoprawne piksele uwzględniano jako wartości NaN.
+
+Na podstawie pasma B08 (NIR) i B04 (Red) obliczono wskaźnik NDVI według wzoru:
+
+`NDVI = (B08 - B04) / (B08 + B04)`
+
+Piksele, dla których suma pasm była równa zero lub dane były niedostępne, potraktowano jako brak danych. Wynik zapisano jako jednopasmowy GeoTIFF `ndvi_opole.tif` w układzie EPSG:2180.
+
+### 6.3. Klasyfikacja pokrycia terenu
+
+Wartości NDVI pogrupowano w cztery klasy: woda (NDVI < 0), zabudowa lub gleba (0–0,2), niska zieleń (0,2–0,5) oraz gęsta zieleń (co najmniej 0,5). Ponieważ piksel siatki 10 × 10 m ma powierzchnię 100 m², jego powierzchnia odpowiada 0,01 ha. Zliczenie pikseli w klasach pozwoliło oszacować powierzchnie: woda – 157,3 ha, zabudowa/gleba – 2131,7 ha, niska zieleń – 4663,8 ha, a gęsta zieleń – 8124,8 ha.
+
+### 6.4. Statystyki dla dzielnic
+
+Granice dzielnic wczytano z pliku GeoJSON i przeprojektowano do EPSG:2180, aby dopasować je do rastra NDVI. Dla każdej dzielnicy wycięto fragment rastra za pomocą `rasterio.mask.mask`, a następnie obliczono średnie NDVI, powierzchnię zieleni (NDVI ≥ 0,3) oraz jej procentowy udział w analizowanym fragmencie.
+
+Najwyższą powierzchnię zieleni w zestawieniu uzyskały dzielnice Grudzice (1173,7 ha), Czarnowąsy (998,9 ha), Świerkle (841,0 ha) i Wrzoski (807,5 ha). Wartości zależą od zasięgu zobrazowania i od przyjętego progu NDVI, dlatego należy je interpretować jako wyniki analizy tego konkretnego rastra, a nie pełną inwentaryzację terenów zielonych.
+
+![Średnie NDVI w dzielnicach Opola](img/ndvi_dzielnice.png)
+
+*Rysunek 5. Średnie wartości NDVI w dzielnicach Opola. Obraz zapisano z wyniku komórki notatnika.*
+
+## 7. Wnioski
+
+Python wraz z bibliotekami GeoPandas i Rasterio umożliwił przygotowanie, czyszczenie i analizę danych wektorowych oraz rastrowych. GeoPandas pozwolił przekształcić pomiary z pliku CSV w obiekty geograficzne, analizować relacje między punktami i granicami dzielnic oraz przygotować mapy. Rasterio posłużyło do odczytu metadanych i pikseli GeoTIFF, reprojekcji pasm na wspólną siatkę, wyznaczenia NDVI, klasyfikacji pokrycia terenu oraz obliczenia statystyk strefowych. Połączenie tych bibliotek pozwala analizować zarówno lokalizacje pomiarów, jak i przestrzenny rozkład cech powierzchni ziemi.
