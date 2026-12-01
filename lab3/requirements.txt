@@ -1,0 +1,10 @@
+# Install PyTorch CUDA build that includes kernels for the GeForce MX150 (sm_61):
+# python -m pip install torch==2.5.1 torchvision==0.20.1 --index-url https://download.pytorch.org/whl/cu121
+numpy<2
+pyarrow==19.0.1
+streamlit
+pandas
+plotly
+Pillow
+rasterio
+ultralytics
